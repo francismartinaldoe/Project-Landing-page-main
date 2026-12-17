@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NGCS Claude — Skills & Agents</title>
+<style>
+:root{
+  --blue7:#0070f2;--blue9:#0040b0;--blue10:#002a86;--blue1:#ebf8ff;
+  --grey1:#f5f6f7;--grey6:#5b738b;--grey11:#12171c;--green8:#256f3a;
+  --mango6:#e76500;--shadow:0 2px 8px rgba(0,112,242,.10)
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'72Brand','72',Arial,Helvetica,sans-serif;background:var(--grey1);
+     color:var(--grey11);font-size:.875rem;line-height:1.6;padding-top:56px}
+.shell{position:fixed;top:0;left:0;right:0;z-index:200;height:56px;background:var(--grey1);
+       border-bottom:1px solid #e8eaed;display:flex;align-items:center}
+.shell-inner{width:100%;max-width:1200px;margin:0 auto;padding:0 40px;display:flex;align-items:center}
+.shell-logo{height:32px;flex-shrink:0}
+.shell-div{width:1px;height:22px;background:#d5dadd;margin:0 16px;flex-shrink:0}
+.shell-title{font-size:17px;font-weight:700;color:var(--grey11)}
+.shell-sub{font-size:17px;font-weight:400;color:#354a5f;margin-left:10px}
+.shell-date{margin-left:auto;font-size:12px;color:#8ea4b8}
+.subnav{background:#eef4ff;border-bottom:1px solid #dde8f8;position:sticky;top:56px;z-index:99}
+.subnav-inner{max-width:1200px;margin:0 auto;padding:0 40px;
+              display:flex;align-items:center;gap:1.5rem;height:2rem;font-size:.75rem;font-weight:600}
+.snback{color:var(--blue7);text-decoration:none}.snback:hover{text-decoration:underline}
+.sncur{color:var(--blue10);font-weight:700}
+.sna{color:var(--blue7);text-decoration:none}.sna:hover{text-decoration:underline}
+.hero{background:linear-gradient(160deg,#eef4ff 0%,#f5f9ff 55%,#fff 100%);
+      border-bottom:1px solid #dde8f8;padding:2.5rem 2rem 2rem}
+.hero-inner{max-width:1100px;margin:0 auto}
+.hero-eye{display:flex;align-items:center;gap:.5rem;font-size:.72rem;font-weight:700;
+          color:var(--blue7);letter-spacing:.07em;text-transform:uppercase;margin-bottom:.5rem}
+.hero-dot{width:.45rem;height:.45rem;background:var(--blue7);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{font-size:1.6rem;font-weight:800;color:#000d2e}
+.hero-sub{color:var(--grey6);margin-top:.35rem;font-size:.84rem}
+
+/* TABS */
+.tabs-bar{max-width:1100px;margin:0 auto;padding:1.5rem 2rem 0;
+          display:flex;gap:.5rem;border-bottom:2px solid #e4eaf8;
+          position:sticky;top:56px;z-index:90;background:var(--grey1)}
+.tab{padding:.5rem 1.1rem;border-radius:.4rem .4rem 0 0;font-size:.82rem;font-weight:700;
+     color:var(--grey6);cursor:pointer;border:none;background:transparent;
+     border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .15s}
+.tab.active{color:var(--blue7);border-bottom-color:var(--blue7);background:#fff}
+.tab:hover:not(.active){color:var(--blue7)}
+.content{max-width:1100px;margin:0 auto;padding:2rem}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.sect{background:#fff;border-radius:.75rem;padding:1.5rem;margin-bottom:1.5rem;box-shadow:var(--shadow)}
+.sect-h{font-size:.95rem;font-weight:700;color:var(--blue9);margin-bottom:1rem;
+        padding-bottom:.6rem;border-bottom:1px solid #e8f0ff}
+.sect-lbl{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+          color:var(--blue10);margin:1.25rem 0 .6rem}
+.sect-lbl:first-child{margin-top:0}
+.p{font-size:.82rem;color:#3a4a6a;margin-bottom:.6rem;line-height:1.55}
+
+/* TOOL CARDS */
+.tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:.75rem 0}
+.tc{background:var(--blue1);border-radius:.65rem;padding:1rem;border-top:3px solid var(--blue7)}
+.tc-title{font-size:.85rem;font-weight:800;color:var(--blue10);margin-bottom:.3rem}
+.tc-body{font-size:.78rem;color:#3a4a6a;line-height:1.5;margin-bottom:.65rem}
+
+/* TOOLTIP PILLS */
+.pills{display:flex;flex-direction:column;gap:.35rem}
+.pill{position:relative;display:inline-flex;align-items:center;gap:0;width:100%}
+.pill-code{background:#fff;border:1px solid #b8d4f8;border-radius:.3rem .0rem .0rem .3rem;
+           padding:.26rem .55rem;font-size:.73rem;font-family:'Cascadia Code',Consolas,monospace;
+           color:var(--blue9);flex:1;cursor:default;white-space:nowrap;overflow:hidden;
+           text-overflow:ellipsis}
+.pill-info{width:22px;height:22px;background:var(--blue7);color:#fff;border:none;
+           border-radius:0 .3rem .3rem 0;cursor:pointer;font-size:.75rem;font-weight:700;
+           flex-shrink:0;display:flex;align-items:center;justify-content:center;
+           transition:background .15s}
+.pill-info:hover{background:var(--blue9)}
+.tooltip{display:none;position:absolute;left:0;top:calc(100% + 6px);
+         background:#000d2e;color:#e2ecff;border-radius:.5rem;padding:.6rem .85rem;
+         font-size:.75rem;line-height:1.5;z-index:500;width:280px;
+         box-shadow:0 4px 16px rgba(0,0,0,.3);pointer-events:none}
+.tooltip::before{content:'';position:absolute;top:-5px;left:12px;
+                 border-left:5px solid transparent;border-right:5px solid transparent;
+                 border-bottom:5px solid #000d2e}
+.pill:hover .tooltip,.pill-info:focus+.tooltip{display:block}
+
+/* PIPELINE */
+.pipeline{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:.5rem 0;margin:.75rem 0}
+.pipe-box{background:#fff;border:1.5px solid var(--blue7);border-radius:.5rem;
+          padding:.55rem .8rem;flex-shrink:0;min-width:110px;text-align:center}
+.pipe-box.dark{background:#000d2e;border-color:#000d2e}
+.pipe-box.green{background:#edfbf2;border-color:var(--green8)}
+.pipe-t{font-size:.75rem;font-weight:700;color:var(--blue9)}
+.pipe-box.dark .pipe-t{color:#7ec8ff}
+.pipe-box.green .pipe-t{color:var(--green8)}
+.pipe-s{font-size:.65rem;color:var(--grey6);margin-top:.1rem}
+.pipe-box.dark .pipe-s{color:#5a7a9a}
+.pipe-arr{color:var(--blue7);padding:0 .3rem;display:flex;align-items:center;
+          font-size:1.1rem;flex-shrink:0}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:.79rem;margin:.5rem 0}
+.tbl th{background:var(--blue1);color:var(--blue10);font-weight:700;text-align:left;padding:.5rem .75rem}
+.tbl td{padding:.5rem .75rem;border-bottom:1px solid #e8f0ff;vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#fafcff}
+code{background:#f0f4fb;color:var(--blue9);padding:.1em .4em;border-radius:.25rem;
+     font-size:.77rem;font-family:'Cascadia Code',Consolas,monospace}
+
+/* AGENTIC FLOW DIAGRAM */
+.aflow-wrap{background:#000d2e;border-radius:.75rem;padding:1.5rem;margin:.75rem 0;overflow-x:auto}
+.aflow{display:flex;flex-direction:column;gap:.75rem;min-width:600px}
+.aflow-row{display:flex;align-items:center;gap:.5rem}
+.aflow-row.indent{padding-left:2rem}
+.aflow-row.indent2{padding-left:4rem}
+.abox{border-radius:.45rem;padding:.5rem .85rem;flex-shrink:0;text-align:center;min-width:100px}
+.abox-user{background:#1e3a5f;border:1.5px solid #4db1ff}
+.abox-user .at{color:#7ec8ff}
+.abox-skill{background:#0a2a5a;border:1.5px solid var(--blue7)}
+.abox-skill .at{color:#4db1ff}
+.abox-agent{background:#112040;border:1.5px solid #3a6abf}
+.abox-agent .at{color:#89c4ff}
+.abox-mcp{background:#0d3320;border:1.5px solid var(--green8)}
+.abox-mcp .at{color:#6fcf97}
+.abox-jira{background:#1a2e10;border:1.5px solid #4a8a30}
+.abox-jira .at{color:#a8d878}
+.abox-out{background:#1a3520;border:1.5px solid var(--green8)}
+.abox-out .at{color:#6fcf97}
+.at{font-size:.72rem;font-weight:700;display:block}
+.as{font-size:.63rem;color:#5a7a9a;margin-top:.1rem;display:block}
+.abox-skill .as,.abox-agent .as{color:#3a6a9a}
+.abox-mcp .as,.abox-jira .as,.abox-out .as{color:#3a6a50}
+.aarr{color:#3a6a9a;font-size:1rem;flex-shrink:0}
+.aarr.green{color:var(--green8)}
+.aleg{display:flex;gap:1.25rem;flex-wrap:wrap;margin-top:1rem}
+.aleg-item{display:flex;align-items:center;gap:.4rem;font-size:.68rem;color:#5a7a9a}
+.aleg-dot{width:10px;height:10px;border-radius:.2rem;flex-shrink:0}
+
+/* GOVERNANCE LAYERS */
+.gov{display:flex;flex-direction:column;gap:.4rem;margin:.75rem 0}
+.gov-band{border-radius:.65rem;padding:1rem 1.25rem;position:relative;overflow:hidden}
+.gov-band::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px}
+.gov-core{background:#000d2e}
+.gov-core::before{background:#4db1ff}
+.gov-team{background:#fff;border:1.5px solid #b8d4f8}
+.gov-team::before{background:var(--blue7)}
+.gov-pub{background:#edfbf2;border:1.5px solid #a8d5b8}
+.gov-pub::before{background:var(--green8)}
+.gov-h{font-size:.88rem;font-weight:800;margin-bottom:.3rem}
+.gov-core .gov-h{color:#7ec8ff}
+.gov-team .gov-h{color:var(--blue10)}
+.gov-pub .gov-h{color:var(--green8)}
+.gov-body{font-size:.78rem;line-height:1.55}
+.gov-core .gov-body{color:#8a9ab8}
+.gov-team .gov-body{color:#3a4a6a}
+.gov-pub .gov-body{color:#2a5a3a}
+.gov-row2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.gov-sep{text-align:center;font-size:.72rem;font-weight:700;color:var(--blue7);
+         padding:.1rem 0;display:flex;align-items:center;gap:.5rem}
+.gov-sep::before,.gov-sep::after{content:'';flex:1;height:1px;background:#c8dcf8}
+
+/* SKILL CYCLE WHEEL */
+.cycle-layout{display:grid;grid-template-columns:1fr 380px;gap:1.5rem;align-items:start;margin-top:.75rem}
+.cycle-canvas{display:flex;flex-direction:column;align-items:center}
+.cycle-wrap{position:relative;width:420px;height:420px;flex-shrink:0}
+.orbit-ring{position:absolute;inset:20px;border-radius:50%;border:1.5px dashed #b8d4f8;animation:orbit-turn 60s linear infinite}
+@keyframes orbit-turn{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.cycle-hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,var(--blue10) 0%,var(--blue7) 100%);box-shadow:0 8px 24px rgba(0,64,176,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:10}
+.cycle-hub-lbl{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.72}
+.cycle-hub-num{font-size:1.5rem;font-weight:900;line-height:1;margin-top:2px}
+.cycle-arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.cycle-node{position:absolute;width:66px;height:66px;border-radius:50%;background:#fff;border:2px solid #d5dadd;box-shadow:0 2px 4px rgba(0,40,120,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;z-index:20;transform:translate(-50%,-50%);transition:box-shadow .2s,transform .2s,border-color .2s,background .2s}
+.cycle-node:hover{border-color:var(--blue7);box-shadow:0 2px 8px rgba(0,40,120,.25);transform:translate(-50%,-50%) translateY(-2px)}
+.cycle-node.active{background:var(--blue7);border-color:var(--blue7);box-shadow:0 8px 24px rgba(0,64,176,.35);transform:translate(-50%,-50%) translateY(-2px);animation:cn-pulse 2.4s ease-out infinite}
+@keyframes cn-pulse{0%{box-shadow:0 0 0 0 rgba(0,112,242,.45),0 8px 24px rgba(0,64,176,.35)}65%{box-shadow:0 0 0 12px rgba(0,112,242,0),0 8px 24px rgba(0,64,176,.35)}100%{box-shadow:0 0 0 0 rgba(0,112,242,0),0 8px 24px rgba(0,64,176,.35)}}
+.cycle-node-icon{font-size:16px;line-height:1}
+.cycle-node-num{font-size:13px;font-weight:900;color:#354a5f;line-height:1;margin-top:1px}
+.cycle-node-name{font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--grey6);margin-top:2px;text-align:center;padding:0 3px;line-height:1.2}
+.cycle-node.active .cycle-node-num,.cycle-node.active .cycle-node-name{color:rgba(255,255,255,.9)}
+.cycle-node.active .cycle-node-icon{filter:brightness(0) invert(1)}
+.cycle-dots{display:flex;gap:5px;justify-content:center;margin-top:12px}
+.cycle-dot{width:7px;height:7px;border-radius:50%;background:#d5dadd;cursor:pointer;transition:background .2s,transform .2s}
+.cycle-dot.active{background:var(--blue7);transform:scale(1.35)}
+.cycle-detail{background:#fff;border:1.5px solid #e0eaf8;border-radius:.75rem;padding:1.25rem 1.4rem;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:440px}
+.cycle-big-num{font-size:3.2rem;font-weight:900;color:var(--blue7);line-height:1;margin-bottom:2px}
+.cycle-step-lbl{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--grey6);margin-bottom:.75rem}
+.cycle-title{font-size:1.1rem;font-weight:800;color:#000d2e;margin-bottom:.65rem;line-height:1.25}
+.cycle-eg{background:var(--blue1);border:1px solid #b8d4f8;border-radius:.5rem;padding:.6rem .85rem;font-size:.79rem;color:var(--blue9);margin-bottom:.75rem;line-height:1.5}
+.cycle-body-text{font-size:.81rem;color:#3a4a6a;line-height:1.6;margin-bottom:.5rem}
+.cycle-detail-nav{display:flex;gap:.5rem;margin-top:auto;padding-top:.85rem}
+.cdn-sec{flex:1;height:32px;padding:0 10px;border-radius:.4rem;border:1.5px solid #b8d4f8;background:#fff;color:var(--blue9);font-size:.75rem;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
+.cdn-sec:hover{background:var(--blue1)}
+.cdn-pri{flex:1;height:32px;padding:0 10px;border-radius:.4rem;border:1.5px solid var(--blue7);background:var(--blue7);color:#fff;font-size:.75rem;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
+.cdn-pri:hover{background:var(--blue9);border-color:var(--blue9)}
+
+.al{border-radius:.5rem;padding:.6rem .9rem;margin:.75rem 0;font-size:.79rem;
+    display:flex;gap:.5rem;background:var(--blue1);color:var(--blue9);border-left:3px solid var(--blue7)}
+.chip{display:inline-block;border-radius:.3rem;padding:.1em .5em;font-size:.7rem;font-weight:700}
+.cb{background:var(--blue1);color:var(--blue9)}
+.cg{background:#edfbf2;color:var(--green8)}
+.co{background:#fff8ed;color:#7a4500}
+
+/* VIDEO SIDE PANEL */
+.sc-wrap{display:grid;grid-template-columns:1fr 300px;gap:1.25rem;align-items:start}
+.sc-content{min-width:0}
+.sc-video{background:#000d2e;border-radius:.65rem;overflow:hidden;border:1px solid #1e3a5f;flex-shrink:0}
+.sc-video video{width:100%;display:block}
+.sc-video-meta{padding:.65rem 1rem;font-size:.76rem;color:#8ea4b8}
+.sc-video-meta strong{color:#bae8ff;display:block;margin-bottom:.1rem}
+@media(max-width:800px){
+  .sc-wrap{grid-template-columns:1fr}
+}
+
+
+.vid-intro{font-size:.82rem;color:#3a4a6a;margin-bottom:1.5rem;line-height:1.55}
+.vid-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-bottom:1.5rem}
+.vc{background:#fff;border-radius:.75rem;overflow:hidden;box-shadow:var(--shadow);
+    display:flex;flex-direction:column}
+.vc-thumb{position:relative;background:#000d2e;aspect-ratio:16/9;display:flex;
+          align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.vc-thumb.soon{cursor:default}
+.vc-scan{position:absolute;inset:0;background:repeating-linear-gradient(
+  180deg,rgba(0,112,242,.04) 0px,rgba(0,112,242,.04) 2px,transparent 2px,transparent 8px);
+  pointer-events:none}
+.vc-bars{position:absolute;bottom:8px;left:0;right:0;display:flex;align-items:flex-end;
+         justify-content:center;gap:2px;opacity:.25;height:20px}
+.vc-bars span{display:block;width:3px;background:#4db1ff;border-radius:1px}
+.play-btn{width:46px;height:46px;background:var(--blue7);border-radius:50%;
+          display:flex;align-items:center;justify-content:center;z-index:1;flex-shrink:0;
+          transition:transform .15s,background .15s}
+.vc-thumb:not(.soon):hover .play-btn{transform:scale(1.12)}
+.play-btn svg{width:18px;height:18px;fill:#fff;margin-left:3px}
+.vc-thumb.soon .play-btn{background:#2a3a5a}
+.vc-dur{position:absolute;bottom:6px;right:8px;background:rgba(0,0,0,.75);
+        color:#fff;font-size:.63rem;font-weight:700;padding:.1em .4em;border-radius:.25rem}
+.vc-label{position:absolute;top:8px;left:8px;font-size:.63rem;font-weight:700;
+          text-transform:uppercase;letter-spacing:.05em;border-radius:.3rem;padding:.1em .45em}
+.vl-live{background:#256f3a;color:#fff}
+.vl-soon{background:#3a4a6a;color:#bae8ff}
+.vc-body{padding:.9rem 1rem 1rem;flex:1;display:flex;flex-direction:column;gap:.3rem}
+.vc-title{font-size:.88rem;font-weight:800;color:var(--blue10);line-height:1.3}
+.vc-desc{font-size:.76rem;color:var(--grey6);line-height:1.45;flex:1}
+.vc-meta{font-size:.68rem;color:#8ea4b8;margin-top:.15rem}
+.vc-watch{display:inline-flex;align-items:center;gap:.3rem;margin-top:.6rem;
+          background:var(--blue7);color:#fff;border-radius:.4rem;padding:.33rem .75rem;
+          font-size:.75rem;font-weight:700;text-decoration:none;width:fit-content;
+          transition:background .15s}
+.vc-watch:hover{background:var(--blue9)}
+.vc-watch-off{display:inline-flex;align-items:center;gap:.3rem;margin-top:.6rem;
+              background:#e4eaf8;color:#8ea4b8;border-radius:.4rem;padding:.33rem .75rem;
+              font-size:.75rem;font-weight:700;width:fit-content;cursor:not-allowed}
+.vid-cta{background:var(--blue1);border-radius:.65rem;padding:.85rem 1.1rem;
+         font-size:.79rem;color:var(--blue9);border-left:3px solid var(--blue7)}
+
+/* BASICS FAQ CARDS */
+.faq-card{display:grid;grid-template-columns:1fr 280px;gap:1.5rem;
+          background:#fff;border-radius:.75rem;padding:1.5rem;
+          margin-bottom:1.25rem;box-shadow:var(--shadow);align-items:start}
+.faq-q{font-size:1rem;font-weight:800;color:#000d2e;margin-bottom:.35rem;line-height:1.35}
+.faq-steps{display:flex;flex-direction:column;gap:.45rem;padding:0;margin:0}
+.faq-li{display:flex;gap:.6rem;font-size:.81rem;color:#3a4a6a;line-height:1.5;align-items:flex-start}
+.faq-step-num{width:20px;height:20px;background:var(--blue7);color:#fff;border-radius:50%;
+              font-size:.65rem;font-weight:800;flex-shrink:0;display:flex;
+              align-items:center;justify-content:center;margin-top:.1rem}
+.faq-vid{background:#000d2e;border-radius:.6rem;overflow:hidden;flex-shrink:0}
+.faq-vid-thumb{position:relative;aspect-ratio:16/9;display:flex;align-items:center;
+               justify-content:center;cursor:default}
+.faq-vid-scan{position:absolute;inset:0;background:repeating-linear-gradient(
+  180deg,rgba(0,112,242,.04) 0px,rgba(0,112,242,.04) 2px,transparent 2px,transparent 8px);
+  pointer-events:none}
+.faq-vid-bars{position:absolute;bottom:6px;left:0;right:0;display:flex;align-items:flex-end;
+              justify-content:center;gap:2px;opacity:.18;height:16px}
+.faq-vid-bars span{display:block;width:3px;background:#4db1ff;border-radius:1px}
+.faq-play{width:38px;height:38px;background:#2a3a5a;border-radius:50%;
+          display:flex;align-items:center;justify-content:center;z-index:1}
+.faq-play svg{width:14px;height:14px;fill:#8ea4b8;margin-left:2px}
+.faq-vid-label{position:absolute;top:6px;left:6px;background:#3a4a6a;color:#bae8ff;
+               font-size:.6rem;font-weight:700;text-transform:uppercase;
+               letter-spacing:.05em;border-radius:.3rem;padding:.1em .4em}
+.faq-vid-meta{padding:.55rem .75rem;font-size:.72rem;color:#5a7a9a;line-height:1.4}
+.faq-vid-meta strong{color:#8ea4b8;display:block;font-size:.76rem;margin-bottom:.1rem}
+
+@media(max-width:800px){
+  .tool-grid,.cycle-grid,.gov-row2,.vid-grid{grid-template-columns:1fr}
+  .pipeline{flex-wrap:wrap}
+  .aflow{min-width:0}
+  .faq-card{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="shell">
+  <div class="shell-inner">
+    <svg class="shell-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412.38 204" aria-label="SAP">
+      <defs><linearGradient id="sg" x1="206.19" x2="206.19" y2="204" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00b8f1"/><stop offset=".31" stop-color="#0d90d9"/><stop offset=".58" stop-color="#1775c8"/><stop offset="1" stop-color="#1e5fbb"/></linearGradient></defs>
+      <polyline fill="url(#sg)" points="0 204 208.41 204 412.38 0 0 0 0 204"/>
+      <path fill="#fff" d="M244.73,38.36l-40.6,0v96.52L168.67,38.33H133.51l-30.27,80.72C100,98.7,79,91.67,62.4,86.4,51.46,82.89,39.85,77.72,40,72c.09-4.68,6.23-9,18.38-8.38,8.17.43,15.37,1.09,29.71,8l14.1-24.55C89.06,40.42,71,36.21,56.17,36.19h-.09c-17.28,0-31.68,5.6-40.6,14.83A34.23,34.23,0,0,0,5.77,74.7C5.54,87.15,10.11,96,19.71,103c8.1,5.94,18.46,9.79,27.6,12.62,11.27,3.49,20.47,6.53,20.36,13A9.57,9.57,0,0,1,65,135c-2.81,2.9-7.13,4-13.09,4.1-11.49.24-20-1.56-33.61-9.59L5.77,154.42a93.77,93.77,0,0,0,46,12.22l2.11,0c14.24-.25,25.74-4.31,34.92-11.71.53-.41,1-.84,1.49-1.28L86.17,164.5H123l6.19-18.82a67.46,67.46,0,0,0,21.68,3.43,68.33,68.33,0,0,0,21.16-3.25l6,18.64h60.14v-39h13.11c31.71,0,50.46-16.15,50.46-43.2C301.74,52.19,283.52,38.36,244.73,38.36ZM150.91,121a36.93,36.93,0,0,1-13-2.28l12.87-40.59H151l12.65,40.71A38.5,38.5,0,0,1,150.91,121Zm96.2-23.33h-8.94V64.91h8.94c11.93,0,21.44,4,21.44,16.14,0,12.6-9.51,16.57-21.44,16.57"/>
+    </svg>
+    <div class="shell-div"></div>
+    <span class="shell-title">NGCS Program Intelligence</span>
+    <span class="shell-sub">Claude Code</span>
+    <span class="shell-date">19 Jun 2026</span>
+  </div>
+</header>
+<div class="subnav" style="display:none">
+  <div class="subnav-inner">
+    <a class="snback" href="index.html">← Back</a>
+    <span style="color:#d5dadd">|</span>
+    <span class="sncur">⚡ I know my way around</span>
+    <a class="sna" href="#" onclick="showTab('basics',document.querySelectorAll('.tab')[0]);return false" style="margin-left:1rem">How-to Videos</a>
+    <a class="sna" href="#" onclick="showTab('skills',document.querySelectorAll('.tab')[1]);return false">Skills</a>
+    <a class="sna" href="#" onclick="showTab('cycle',document.querySelectorAll('.tab')[2]);return false">Skill Cycle</a>
+    <a class="sna" href="#" onclick="showTab('governance',document.querySelectorAll('.tab')[3]);return false">Access &amp; Roles</a>
+  </div>
+</div>
+<div class="hero">
+  <div class="hero-inner">
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:.35rem;font-size:.75rem;font-weight:700;color:var(--blue7);text-decoration:none;margin-bottom:.75rem">← Back to Home</a>
+    <h1>Skills, Agents &amp; How the System Grows</h1>
+    <div class="hero-sub">Three tabs — how to use the tools, who controls what, and how new capabilities enter the system.</div>
+  </div>
+</div>
+
+<div class="tabs-bar">
+  <button class="tab active" onclick="showTab('skills',this)">⚡ Skills &amp; Agents</button>
+  <button class="tab" onclick="showTab('cycle',this)">🔄 Skill Cycle</button>
+  <button class="tab" onclick="showTab('governance',this)">🏛️ Access &amp; Roles</button>
+  <button class="tab" onclick="showTab('basics',this)">📖 How-to Videos</button>
+  <button class="tab" onclick="showTab('genai',this)">🌱 Responsible AI Use</button>
+</div>
+
+<div class="content">
+
+<!-- TAB CONTEXT BOXES -->
+<div id="ctx-skills" class="tab-ctx" style="background:linear-gradient(135deg,#002a86 0%,#0070f2 100%);border-radius:.75rem;padding:1rem 1.4rem;margin-bottom:1.5rem;color:#fff">
+  <div style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75;margin-bottom:.3rem">Skills &amp; Agents</div>
+  <div style="font-size:.88rem;font-weight:700;line-height:1.4">There are two ways to use NGCS Program Intelligence — type a skill by name, or ask Claude in plain English. Both reach the same specialist agents and live Jira data. This tab shows what's available and how it all fits together.</div>
+</div>
+<div id="ctx-cycle" class="tab-ctx" style="display:none;background:linear-gradient(135deg,#002a86 0%,#0070f2 100%);border-radius:.75rem;padding:1rem 1.4rem;margin-bottom:1.5rem;color:#fff">
+  <div style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75;margin-bottom:.3rem">Skill Cycle</div>
+  <div style="font-size:.88rem;font-weight:700;line-height:1.4">Every skill in the workspace went through a cycle — from someone on the team spotting a need, to it being available for everyone. Here's how that works, and how you can contribute to it.</div>
+</div>
+<div id="ctx-governance" class="tab-ctx" style="display:none;background:linear-gradient(135deg,#002a86 0%,#0070f2 100%);border-radius:.75rem;padding:1rem 1.4rem;margin-bottom:1.5rem;color:#fff">
+  <div style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75;margin-bottom:.3rem">Access &amp; Roles</div>
+  <div style="font-size:.88rem;font-weight:700;line-height:1.4">The workspace is centrally managed by a small Core Team and distributed via git. This tab explains who can change what, why files are protected, and how to request changes without breaking anything for the rest of the team.</div>
+</div>
+<div id="ctx-basics" class="tab-ctx" style="display:none;background:linear-gradient(135deg,#002a86 0%,#0070f2 100%);border-radius:.75rem;padding:1rem 1.4rem;margin-bottom:1.5rem;color:#fff">
+  <div style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75;margin-bottom:.3rem">How-to Videos</div>
+  <div style="font-size:.88rem;font-weight:700;line-height:1.4">Short walkthroughs covering the most common tasks — from setting up VS Code for the first time to running a capability check or building your own skill. New videos are added as features roll out.</div>
+</div>
+<div id="ctx-genai" class="tab-ctx" style="display:none;background:linear-gradient(135deg,#0f6b39 0%,#158047 100%);border-radius:.75rem;padding:1rem 1.4rem;margin-bottom:1.5rem;color:#fff">
+  <div style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75;margin-bottom:.3rem">Responsible AI Use</div>
+  <div style="font-size:.88rem;font-weight:700;line-height:1.4">Resource-efficient GenAI use is not just about sustainability — it also matters for cost and responsible AI governance. Small habits compound across thousands of requests.</div>
+</div>
+
+<!-- ═══════════════════════════════════ THE BASICS ═══════════════════════════════════ -->
+<div id="tab-basics" class="tab-panel">
+
+  <!-- GROUP 1: SETUP -->
+  <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue10);display:flex;align-items:center;gap:.6rem;margin-bottom:1rem">
+    <span style="display:inline-block;width:3px;height:11px;border-radius:2px;background:var(--blue10)"></span>
+    Setup
+    <span style="flex:1;height:1px;background:#dde8f8"></span>
+  </div>
+
+  <div class="faq-card">
+    <div>
+      <div class="faq-q">How do I start Visual Studio Code?</div>
+      <p style="font-size:.79rem;color:var(--grey6);margin-bottom:.65rem;line-height:1.5">VS Code is where Claude Code lives — you need it open and pointing at the right folder before anything else works.</p>
+      <div class="faq-steps">
+        <div class="faq-li"><div class="faq-step-num">1</div><span>Open the Windows Start menu and type <code>Visual Studio Code</code> — click the app when it appears.</span></div>
+        <div class="faq-li"><div class="faq-step-num">2</div><span>In VS Code, go to <strong>File → Open Folder</strong> and select your <code>NGCSClaude</code> folder (e.g. <code>C:\Users\[ID]\NGCSClaude</code>).</span></div>
+        <div class="faq-li"><div class="faq-step-num">3</div><span>The Claude Code panel opens automatically on the left. If not, press <code>Ctrl+Shift+P</code> and search <em>Claude: Open</em>.</span></div>
+        <div class="faq-li"><div class="faq-step-num">4</div><span>Wait a moment — the workspace pulls the latest updates from git automatically before your first prompt.</span></div>
+      </div>
+    </div>
+    <div class="faq-vid" style="background:#000">
+      <video controls preload="metadata" style="width:100%;display:block;border-radius:.6rem .6rem 0 0">
+        <source src="videos/opening-vscode.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      <div class="faq-vid-meta"><strong>Starting VS Code</strong>Setup · 1:05</div>
+    </div>
+  </div>
+
+  <div class="faq-card">
+    <div>
+      <div class="faq-q">How to make NGCS Program Intelligence available in Claude Code</div>
+      <p style="font-size:.79rem;color:var(--grey6);margin-bottom:.65rem;line-height:1.5">One-time setup: clone the NGCSClaude repository so Claude has access to all specialist agents, skills, and the full NGCS knowledge base.</p>
+      <div class="faq-steps">
+        <div class="faq-li"><div class="faq-step-num">1</div><span>Open a browser and navigate to <code>https://github.tools.sap/NGCS/NGCSClaude</code> — log in with your SAP credentials if prompted.</span></div>
+        <div class="faq-li"><div class="faq-step-num">2</div><span>To clone the repo locally for the first time, open a terminal and run:<br><code>git clone https://github.tools.sap/NGCS/NGCSClaude.git</code></span></div>
+        <div class="faq-li"><div class="faq-step-num">3</div><span>Once cloned, open VS Code and use <strong>File → Open Folder</strong> to open the <code>NGCSClaude</code> folder.</span></div>
+        <div class="faq-li"><div class="faq-step-num">4</div><span>From then on the workspace keeps itself up to date — git pulls automatically on every prompt, so you never need to pull manually.</span></div>
+      </div>
+    </div>
+    <div class="faq-vid" style="background:#000">
+      <video controls preload="metadata" style="width:100%;display:block;border-radius:.6rem .6rem 0 0">
+        <source src="videos/How to open the repository.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      <div class="faq-vid-meta"><strong>Cloning &amp; opening the repo</strong>Setup · 1:05</div>
+    </div>
+  </div>
+
+  <!-- GROUP 2: DAILY USE -->
+  <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue10);display:flex;align-items:center;gap:.6rem;margin:1.5rem 0 1rem">
+    <span style="display:inline-block;width:3px;height:11px;border-radius:2px;background:var(--blue10)"></span>
+    Daily Use
+    <span style="flex:1;height:1px;background:#dde8f8"></span>
+  </div>
+
+  <div class="faq-card">
+    <div>
+      <div class="faq-q">How to run a test report</div>
+      <p style="font-size:.79rem;color:var(--grey6);margin-bottom:.65rem;line-height:1.5">Generate a full Feature Test Execution Report in SAP Morning design with live Jira data — in seconds, without manual copy-paste.</p>
+      <div class="faq-steps">
+        <div class="faq-li"><div class="faq-step-num">1</div><span>In Claude Code, type <code>/ngcs-test-report FD24.26</code> (replace with the current FD code).</span></div>
+        <div class="faq-li"><div class="faq-step-num">2</div><span>Claude pulls live data from Jira and generates a full HTML report in SAP Morning design.</span></div>
+        <div class="faq-li"><div class="faq-step-num">3</div><span>The report is saved locally — Claude asks before publishing to NGCS/public.</span></div>
+      </div>
+    </div>
+    <div class="faq-vid" style="background:#000">
+      <video controls preload="metadata" style="width:100%;display:block;border-radius:.6rem .6rem 0 0">
+        <source src="videos/How to open the repository.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      <div class="faq-vid-meta"><strong>Running a Test Report</strong>Daily use</div>
+    </div>
+  </div>
+
+  <div class="faq-card">
+    <div>
+      <div class="faq-q">How do I build a skill myself?</div>
+      <p style="font-size:.79rem;color:var(--grey6);margin-bottom:.65rem;line-height:1.5">If you have a recurring task that Claude could automate, you can draft the skill yourself — Claude helps you design, write, and validate it before it goes live for the team.</p>
+      <div class="faq-steps">
+        <div class="faq-li"><div class="faq-step-num">1</div><span><strong>Talk concept first — don't let Claude write yet.</strong> Describe what you want the skill to do. Claude will summarise his understanding back to you.</span></div>
+        <div class="faq-li"><div class="faq-step-num">2</div><span><strong>Refine until it's right.</strong> Correct anything that's off, add details, change scope.</span></div>
+        <div class="faq-li"><div class="faq-step-num">3</div><span><strong>Then let Claude write.</strong> Once you're happy with the concept, tell Claude to go ahead and build the skill.</span></div>
+        <div class="faq-li"><div class="faq-step-num">4</div><span><strong>Validate.</strong> Run <code>/skill-validate</code> on the output — returns PASS or FAIL with findings.</span></div>
+        <div class="faq-li"><div class="faq-step-num">5</div><span><strong>Test it yourself.</strong> Run the skill and verify the output matches what you expected.</span></div>
+      </div>
+    </div>
+    <div class="faq-vid" style="background:#000">
+      <video controls preload="metadata" style="width:100%;display:block;border-radius:.6rem .6rem 0 0">
+        <source src="videos/create-skill.mov" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      <div class="faq-vid-meta"><strong>Building your own skill</strong>Advanced · 1:59</div>
+    </div>
+  </div>
+
+  <div class="faq-card">
+    <div>
+      <div class="faq-q">Skill Cycle in practice — how to submit a tech request</div>
+      <p style="font-size:.79rem;color:var(--grey6);margin-bottom:.65rem;line-height:1.5">When you spot a gap, one command is all it takes — Claude creates a GitHub Issue for the Core Team and the skill is built, reviewed, and deployed without any follow-up from you.</p>
+      <div class="faq-steps">
+        <div class="faq-li"><div class="faq-step-num">1</div><span>Identify a gap — a task you do manually every week that Claude could automate.</span></div>
+        <div class="faq-li"><div class="faq-step-num">2</div><span>Submit a request via <code>/ngcs_tech-request</code> — a GitHub Issue is created for the Core Team automatically.</span></div>
+        <div class="faq-li"><div class="faq-step-num">3</div><span>The Core Team designs, reviews, and deploys the skill. On your next git pull it's live for everyone.</span></div>
+      </div>
+    </div>
+    <div class="faq-vid" style="background:#000">
+      <video controls preload="metadata" style="width:100%;display:block;border-radius:.6rem .6rem 0 0">
+        <source src="videos/How to open the repository.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      <div class="faq-vid-meta"><strong>The Skill Cycle in Practice</strong>Governance</div>
+    </div>
+  </div>
+
+  <!-- GROUP 3: USE CASE DEMOS -->
+  <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue10);display:flex;align-items:center;gap:.6rem;margin:1.5rem 0 1rem">
+    <span style="display:inline-block;width:3px;height:11px;border-radius:2px;background:var(--blue10)"></span>
+    Use Case Demos
+    <span style="flex:1;height:1px;background:#dde8f8"></span>
+  </div>
+
+  <div class="faq-card">
+    <div>
+      <div class="faq-q">DevIT request process &amp; stakeholder</div>
+      <p style="font-size:.79rem;color:var(--grey6);margin-bottom:.65rem;line-height:1.5">See how Claude helps you navigate the DevIT process — from identifying a standard product gap to tracking the request and keeping stakeholders informed.</p>
+      <div class="faq-steps">
+        <div class="faq-li"><div class="faq-step-num">1</div><span>Open Visual Studio Code.</span></div>
+        <div class="faq-li"><div class="faq-step-num">2</div><span>Click the <strong>Claude icon</strong> on the bottom left of the sidebar.</span></div>
+        <div class="faq-li"><div class="faq-step-num">3</div><span>Click <strong>"New session"</strong>.</span></div>
+        <div class="faq-li"><div class="faq-step-num">4</div><span>Type your question in the chat box at the bottom and hit <strong>Enter</strong>.</span></div>
+        <div class="faq-li"><div class="faq-step-num">5</div><span>Your response is being generated — you are all done.</span></div>
+      </div>
+    </div>
+    <div class="faq-vid" style="background:#000">
+      <video controls preload="metadata" style="width:100%;display:block;border-radius:.6rem .6rem 0 0">
+        <source src="videos/devit-request.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      <div class="faq-vid-meta"><strong>DevIT Request Process &amp; Stakeholder</strong>Use Case Demo · 2:17</div>
+    </div>
+  </div>
+
+  <div class="faq-card">
+    <div>
+      <div class="faq-q">DE&amp;R feature analysis</div>
+      <p style="font-size:.79rem;color:var(--grey6);margin-bottom:.65rem;line-height:1.5">Claude queries live Jira data to give you a structured view of DE&amp;R feature status, blockers, and readiness — without manually checking each item.</p>
+      <div class="faq-steps">
+        <div class="faq-li"><div class="faq-step-num">1</div><span>Open Visual Studio Code.</span></div>
+        <div class="faq-li"><div class="faq-step-num">2</div><span>Click the <strong>Claude icon</strong> on the bottom left of the sidebar.</span></div>
+        <div class="faq-li"><div class="faq-step-num">3</div><span>Click <strong>"New session"</strong>.</span></div>
+        <div class="faq-li"><div class="faq-step-num">4</div><span>Type your question in the chat box at the bottom and hit <strong>Enter</strong>.</span></div>
+        <div class="faq-li"><div class="faq-step-num">5</div><span>Your response is being generated — you are all done.</span></div>
+      </div>
+    </div>
+    <div class="faq-vid" style="background:#000">
+      <video controls preload="metadata" style="width:100%;display:block;border-radius:.6rem .6rem 0 0">
+        <source src="videos/DE&R Features.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      <div class="faq-vid-meta"><strong>DE&amp;R Feature Analysis</strong>Use Case Demo · 2:19</div>
+    </div>
+  </div>
+
+  <div class="faq-card">
+    <div>
+      <div class="faq-q">Impact analysis on PDD push</div>
+      <p style="font-size:.79rem;color:var(--grey6);margin-bottom:.65rem;line-height:1.5">When a PDD slips, Claude analyses which features and dependencies are affected, surfaces the downstream risks, and helps you prepare the communication in one go.</p>
+      <div class="faq-steps">
+        <div class="faq-li"><div class="faq-step-num">1</div><span>Open Visual Studio Code.</span></div>
+        <div class="faq-li"><div class="faq-step-num">2</div><span>Click the <strong>Claude icon</strong> on the bottom left of the sidebar.</span></div>
+        <div class="faq-li"><div class="faq-step-num">3</div><span>Click <strong>"New session"</strong>.</span></div>
+        <div class="faq-li"><div class="faq-step-num">4</div><span>Type your question in the chat box at the bottom and hit <strong>Enter</strong>.</span></div>
+        <div class="faq-li"><div class="faq-step-num">5</div><span>Your response is being generated — you are all done.</span></div>
+      </div>
+    </div>
+    <div class="faq-vid" style="background:#000">
+      <video controls preload="metadata" style="width:100%;display:block;border-radius:.6rem .6rem 0 0">
+        <source src="videos/PDD Push Impact Analysis.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      <div class="faq-vid-meta"><strong>Impact Analysis on PDD Push</strong>Use Case Demo · 1:23</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ SKILLS ═══════════════════════════════════ -->
+<div id="tab-skills" class="tab-panel active">
+
+  <div class="sect">
+    <div class="sect-h">Talk to Claude normally — it routes the rest</div>
+    <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--blue10);margin-bottom:1rem">How you work with the NGCS agent system</div>
+
+    <!-- DIAGRAM GRID: YOU | LEFT-ARROWS | MIDDLE | RIGHT-ARROWS | RESULT -->
+    <div style="display:grid;grid-template-columns:200px 44px 1fr 44px minmax(120px,150px);gap:0;align-items:stretch;min-height:380px;margin-bottom:1rem;overflow:hidden">
+
+      <!-- COL 1: YOU -->
+      <div style="background:var(--blue7);border-radius:.75rem;padding:1.25rem 1rem;color:#fff;display:flex;flex-direction:column;justify-content:center">
+        <div style="font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin-bottom:.75rem">Natural language</div>
+        <div style="font-size:.95rem;font-weight:800;line-height:1.3;margin-bottom:1rem">Ask like you'd ask a colleague.</div>
+        <div style="display:flex;flex-direction:column;gap:.4rem">
+          <div style="background:rgba(255,255,255,.18);border-radius:.35rem;padding:.4rem .65rem;font-size:.74rem;font-family:'Cascadia Code',Consolas,monospace">"What's blocking O2C right now?"</div>
+          <div style="background:rgba(255,255,255,.18);border-radius:.35rem;padding:.4rem .65rem;font-size:.74rem;font-family:'Cascadia Code',Consolas,monospace">"Prepare a SteerCo summary"</div>
+          <div style="background:rgba(255,255,255,.18);border-radius:.35rem;padding:.4rem .65rem;font-size:.74rem;font-family:'Cascadia Code',Consolas,monospace">"Top risks in PI26/3?"</div>
+          <div style="background:rgba(255,255,255,.18);border-radius:.35rem;padding:.4rem .65rem;font-size:.74rem;font-family:'Cascadia Code',Consolas,monospace">"Do we need a KDD for this?"</div>
+        </div>
+      </div>
+
+      <!-- COL 2: FORK ARROWS (left → middle) -->
+      <div style="position:relative">
+        <!-- horizontal from left to fork point -->
+        <div style="position:absolute;top:50%;left:0;width:20px;height:2px;background:var(--blue7);transform:translateY(-50%)"></div>
+        <!-- vertical bar connecting both branches -->
+        <div style="position:absolute;left:20px;top:25%;width:2px;height:50%;background:var(--blue7)"></div>
+        <!-- upper branch → slash commands -->
+        <div style="position:absolute;left:20px;top:25%;right:6px;height:2px;background:var(--blue7);transform:translateY(-50%)"></div>
+        <!-- lower branch → agents -->
+        <div style="position:absolute;left:20px;bottom:25%;right:6px;height:2px;background:var(--blue7);transform:translateY(50%)"></div>
+        <!-- arrowhead upper -->
+        <div style="position:absolute;right:0;top:25%;transform:translateY(-50%);width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid var(--blue7)"></div>
+        <!-- arrowhead lower -->
+        <div style="position:absolute;right:0;bottom:25%;transform:translateY(50%);width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid var(--blue7)"></div>
+      </div>
+
+      <!-- COL 3: MIDDLE — two boxes equal height -->
+      <div style="display:flex;flex-direction:column;gap:.75rem;padding:0 .25rem">
+        <div style="font-size:.62rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--grey6);text-align:center;padding:.25rem 0">Claude routes to specialists &nbsp;·&nbsp; or call them directly</div>
+
+        <!-- Slash commands -->
+        <div style="flex:1;border:2px solid var(--green8);border-radius:.65rem;padding:.9rem 1rem">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
+            <div style="font-size:.9rem;font-weight:800;color:var(--green8)">⌨️ Skills</div>
+            <span style="background:var(--green8);color:#fff;font-size:.6rem;font-weight:700;padding:.15em .5em;border-radius:.25rem;text-transform:uppercase;letter-spacing:.05em">Structured output</span>
+          </div>
+          <div style="font-size:.65rem;color:var(--grey6);margin-bottom:.6rem;font-family:'Cascadia Code',Consolas,monospace">/command + optional argument</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.35rem">
+            <div class="pill"><span class="pill-code">/ngcs-status</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip">Live program snapshot: current PI, active sprint, test execution %, open bug counts by severity.</div></div>
+            <div class="pill"><span class="pill-code">/ngcs-capability-check SP-1234</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip">Evaluates the capability against all 16 DoR criteria. Returns pass/fail per criterion and a READY / NOT READY verdict.</div></div>
+            <div class="pill"><span class="pill-code">/ngcs-feature-check ARTNGCS-5678</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip">Checks required labels and fields. Returns a checklist with exact missing values and a READY FOR PIP verdict.</div></div>
+            <div class="pill"><span class="pill-code">/ngcs-test-report FD24.26</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip">Generates a full HTML Feature Test Execution Report in SAP Morning design — KPI strip, burn-up chart, bug breakdown.</div></div>
+            <div class="pill"><span class="pill-code">/ngcs_sol-capability-gate</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip">Gate 3.1 readiness dashboard for the next PI. Colour-coded HTML report published to NGCS/public.</div></div>
+            <div class="pill"><span class="pill-code">/ngcs-bug-query FD24.26</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip">Runs the standard bug JQL and returns counts by severity (VH / High / Medium / Low) and status.</div></div>
+          </div>
+        </div>
+
+        <!-- Agents -->
+        <div style="flex:1;border:2px solid var(--mango6);border-radius:.65rem;padding:.9rem 1rem">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
+            <div style="font-size:.9rem;font-weight:800;color:var(--mango6)">🤖 Agents</div>
+            <span style="background:var(--mango6);color:#fff;font-size:.6rem;font-weight:700;padding:.15em .5em;border-radius:.25rem;text-transform:uppercase;letter-spacing:.05em">A specialist domain</span>
+          </div>
+          <div style="font-size:.65rem;color:var(--grey6);margin-bottom:.6rem;font-family:'Cascadia Code',Consolas,monospace">use [agent-name]</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.35rem">
+            <div class="pill"><span class="pill-code">use ngcs-risk-manager</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip"><strong>ngcs-risk-manager</strong> handles RAID register, ROAM classification, blocker escalation, and risk scoring.</div></div>
+            <div class="pill"><span class="pill-code">use ngcs-devit</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip"><strong>ngcs-devit</strong> tracks all DevIT Feature Requests across SCV2, CPQ, Entitlements, CDP, BRIM — PDD slips and open gaps.</div></div>
+            <div class="pill"><span class="pill-code">use ngcs-solution-architect</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip"><strong>ngcs-solution-architect</strong> assesses feasibility, identifies KDD triggers, guides DAB submissions.</div></div>
+            <div class="pill"><span class="pill-code">use ngcs-testing</span><button class="pill-info" tabindex="0">ℹ</button><div class="tooltip"><strong>ngcs-testing</strong> covers test plans, FET / BAT / E2E BAT execution, bug triage, OSS tracking.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COL 4: CONVERGE ARROWS (middle → right) -->
+      <div style="position:relative">
+        <!-- upper line from slash commands -->
+        <div style="position:absolute;left:0;top:25%;width:20px;height:2px;background:var(--grey11);transform:translateY(-50%)"></div>
+        <!-- lower line from agents -->
+        <div style="position:absolute;left:0;bottom:25%;width:20px;height:2px;background:var(--grey11);transform:translateY(50%)"></div>
+        <!-- vertical bar connecting both -->
+        <div style="position:absolute;left:20px;top:25%;width:2px;height:50%;background:var(--grey11)"></div>
+        <!-- horizontal arrow to result -->
+        <div style="position:absolute;left:20px;top:50%;right:6px;height:2px;background:var(--grey11);transform:translateY(-50%)"></div>
+        <!-- arrowhead -->
+        <div style="position:absolute;right:0;top:50%;transform:translateY(-50%);width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid var(--grey11)"></div>
+      </div>
+
+      <!-- COL 5: RESULT -->
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:.5rem">
+        <div style="font-size:.6rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--grey6);margin-bottom:.65rem">Same goal</div>
+        <div style="width:52px;height:52px;border-radius:50%;border:3px solid var(--grey11);display:flex;align-items:center;justify-content:center;margin-bottom:.65rem">
+          <div style="width:14px;height:14px;border-radius:50%;background:var(--grey11)"></div>
+        </div>
+        <div style="font-size:.88rem;font-weight:800;color:#000d2e;line-height:1.3;margin-bottom:.4rem">The answer you needed</div>
+        <div style="font-size:.72rem;color:var(--grey6);line-height:1.5">Status, risks, reports, capability checks — every path lands here.</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="sect">
+    <div class="sect-h">Skills — types and how they work</div>
+
+    <!-- ROW 1: categories + how it works (left) | run video (right) -->
+    <div class="sc-wrap" style="margin-bottom:1.25rem">
+      <div class="sc-content">
+        <div class="sect-lbl">Command categories — named by prefix</div>
+        <table class="tbl">
+          <tr><th>Prefix</th><th>Area</th><th>Examples</th></tr>
+          <tr><td><code>ngcs-</code></td><td>Generic — cross-stream, all workstreams</td><td><code>/ngcs-status</code> &nbsp; <code>/ngcs-capability-check</code> &nbsp; <code>/ngcs-feature-check</code> &nbsp; <code>/ngcs-bug-query</code> &nbsp; <code>/ngcs-kdd-guidance</code> &nbsp; <code>/ngcs-learn</code></td></tr>
+          <tr><td><code>ngcs_tech-</code></td><td>Central Setup &amp; Governance</td><td><code>/ngcs_tech-update</code> &nbsp; <code>/ngcs_tech-request</code> &nbsp; <code>/ngcs_tech-fix-jira-mcp</code> &nbsp; <code>/ngcs_tech-skill-validator</code></td></tr>
+          <tr><td><code>ngcs_sol-</code></td><td>Solution Management — capabilities, quality gates, KDDs</td><td><code>/ngcs_sol-capability-gate</code> &nbsp; <code>/ngcs_sol-kdd-overview</code></td></tr>
+          <tr><td><code>ngcs_test-</code></td><td>Testing — reports, TC generation, regression</td><td><code>/ngcs-test-report</code> &nbsp; <code>/ngcs_test-ret-update</code> &nbsp; <code>/ngcs_test-generate-tcs</code></td></tr>
+          <tr><td><code>ngcs_slcv2-</code></td><td>Sales Cloud v2 — configuration &amp; functional queries</td><td><em style="color:var(--grey6)">planned</em></td></tr>
+          <tr><td><code>ngcs_cpq2-</code></td><td>CPQ 2.0 — design decisions &amp; API queries</td><td><code>/ngcs_cpq2-qira</code></td></tr>
+          <tr><td><code>ngcs_s4-</code></td><td>S/4 HANA</td><td><em style="color:var(--grey6)">planned</em></td></tr>
+          <tr><td><code>ngcs_int-</code></td><td>Integration — CPI lifecycle agents</td><td><code>/ngcs_int-story2design</code> &nbsp; <code>/ngcs_int-flowlens</code> &nbsp; <code>/ngcs_int-detective</code> &nbsp; <code>/ngcs_int-archflow</code> &nbsp; <code>/ngcs_int-c3</code></td></tr>
+        </table>
+
+        <div class="sect-lbl">How a skill works — step by step</div>
+        <div class="pipeline">
+          <div class="pipe-box"><span class="pipe-t">Type /</span><span class="pipe-s">autocomplete list appears</span></div>
+          <div class="pipe-arr">→</div>
+          <div class="pipe-box"><span class="pipe-t">Select command</span><span class="pipe-s">e.g. /ngcs-status</span></div>
+          <div class="pipe-arr">→</div>
+          <div class="pipe-box"><span class="pipe-t">Add argument</span><span class="pipe-s">optional — e.g. SP-400</span></div>
+          <div class="pipe-arr">→</div>
+          <div class="pipe-box dark"><span class="pipe-t">Claude runs it</span><span class="pipe-s">Jira · agents · logic</span></div>
+          <div class="pipe-arr">→</div>
+          <div class="pipe-box green"><span class="pipe-t">Result delivered</span><span class="pipe-s">answer or report link</span></div>
+        </div>
+        <p class="p" style="margin-top:.5rem">Report-generating commands (e.g. <code>/ngcs_sol-capability-gate</code>) save a file locally first — Claude shows you the output and asks before publishing anywhere.</p>
+      </div>
+      <div class="sc-video">
+        <video controls preload="metadata">
+          <source src="videos/basics-run-skill.mov" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+        <div class="sc-video-meta">
+          <strong>Running a skill</strong>Daily use · ~2 min
+        </div>
+      </div>
+    </div>
+
+    <!-- DIVIDER -->
+    <div style="height:1px;background:#e8f0ff;margin-bottom:1.25rem"></div>
+
+    <!-- ROW 2: build steps (left) | build video (right) -->
+    <div class="sc-wrap">
+      <div class="sc-content">
+        <div class="sect-lbl">How to build your own skill</div>
+        <div style="display:flex;flex-direction:column;gap:.6rem;margin-bottom:.75rem">
+          <div style="display:flex;gap:.75rem;align-items:flex-start">
+            <div style="width:22px;height:22px;border-radius:50%;background:var(--blue7);color:#fff;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:.1rem">1</div>
+            <div style="font-size:.81rem;color:#3a4a6a;line-height:1.55"><strong>Talk concept first — don't let Claude write yet.</strong> Describe what you want the skill to do. Claude will summarise his understanding back to you.</div>
+          </div>
+          <div style="display:flex;gap:.75rem;align-items:flex-start">
+            <div style="width:22px;height:22px;border-radius:50%;background:var(--blue7);color:#fff;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:.1rem">2</div>
+            <div style="font-size:.81rem;color:#3a4a6a;line-height:1.55"><strong>Refine until it's right.</strong> Correct anything that's off, add details, change scope. Keep going until Claude's understanding matches exactly what you had in mind.</div>
+          </div>
+          <div style="display:flex;gap:.75rem;align-items:flex-start">
+            <div style="width:22px;height:22px;border-radius:50%;background:var(--blue7);color:#fff;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:.1rem">3</div>
+            <div style="font-size:.81rem;color:#3a4a6a;line-height:1.55"><strong>Then let Claude write.</strong> Once you're happy with the concept, tell Claude to go ahead and build the skill.</div>
+          </div>
+          <div style="display:flex;gap:.75rem;align-items:flex-start">
+            <div style="width:22px;height:22px;border-radius:50%;background:var(--blue7);color:#fff;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:.1rem">4</div>
+            <div style="font-size:.81rem;color:#3a4a6a;line-height:1.55"><strong>Validate with the validate skill.</strong> Run <code>/skill-validate</code> on the output — it checks the skill against the rule catalog and returns PASS or FAIL with findings.</div>
+          </div>
+          <div style="display:flex;gap:.75rem;align-items:flex-start">
+            <div style="width:22px;height:22px;border-radius:50%;background:var(--blue7);color:#fff;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:.1rem">5</div>
+            <div style="font-size:.81rem;color:#3a4a6a;line-height:1.55"><strong>Test it yourself.</strong> Run the skill in Claude Code and verify the output matches what you expected.</div>
+          </div>
+        </div>
+        <div class="al">ℹ️ New skills must be reviewed by the Core Team before they go live for everyone — submit via <code>/ngcs_tech-request</code>.</div>
+      </div>
+      <div class="sc-video">
+        <video controls preload="metadata">
+          <source src="videos/create-skill.mov" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+        <div class="sc-video-meta">
+          <strong>Building your own skill</strong>Advanced · 1:59
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sect">
+    <div class="sect-h">Which tool when?</div>
+    <table class="tbl">
+      <tr><th>Situation</th><th>Tool</th><th>Example</th></tr>
+      <tr><td>Open question, no fixed format</td><td>Natural language</td><td><code>What's blocking O2C?</code></td></tr>
+      <tr><td>Check a Jira item by ID</td><td>Skill</td><td><code>/ngcs-capability-check SP-400</code></td></tr>
+      <tr><td>Generate a report</td><td>Skill</td><td><code>/ngcs-test-report FD24.26</code></td></tr>
+      <tr><td>Domain expertise needed</td><td>Agent directly</td><td><code>use ngcs-solution-architect</code></td></tr>
+      <tr><td>Unsure what fits</td><td>Natural language</td><td>Claude routes automatically</td></tr>
+    </table>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ SKILL CYCLE ═══════════════════════════════════ -->
+<div id="tab-cycle" class="tab-panel">
+
+  <div class="sect">
+    <div class="sect-h">How new capabilities enter the system</div>
+    <p class="p">Every agent and command went through this cycle — from a concrete need on the team to being automatically available for everyone. Click any step in the wheel to explore it.</p>
+
+    <div class="cycle-layout">
+      <div class="cycle-canvas">
+        <div class="cycle-wrap" id="cycleWrap">
+          <div class="orbit-ring"></div>
+          <svg class="cycle-arrows" id="cycleArrows" viewBox="0 0 420 420"></svg>
+          <div class="cycle-hub">
+            <div class="cycle-hub-lbl">Step</div>
+            <div class="cycle-hub-num" id="cycleHubNum">1/5</div>
+          </div>
+        </div>
+        <div class="cycle-dots" id="cycleDots"></div>
+      </div>
+      <div class="cycle-detail" id="cycleDetail"></div>
+    </div>
+
+    <div class="al" style="margin-top:1.25rem">ℹ️ <strong>Your entry point is always <code>/ngcs_tech-request</code></strong> — it creates a GitHub Issue directly for the Core Team. No personal messages needed.</div>
+  </div>
+
+  <div class="sect">
+    <div class="sect-h">Request types</div>
+    <table class="tbl">
+      <tr><th>Type</th><th>When?</th><th>Example</th></tr>
+      <tr><td><span class="chip cb">New Agent</span></td><td>An entire domain is missing</td><td>"We need an agent for the Partner workstream"</td></tr>
+      <tr><td><span class="chip cb">New Command</span></td><td>Recurring task with a structured output</td><td>"Automated weekly status report"</td></tr>
+      <tr><td><span class="chip co">Knowledge</span></td><td>New process, terminology, or source</td><td>"Add RD08.2026 release scope"</td></tr>
+      <tr><td><span class="chip cg">Improvement</span></td><td>Agent answers incorrectly or incompletely</td><td>"ngcs-testing doesn't know the new OSS process"</td></tr>
+    </table>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ GOVERNANCE ═══════════════════════════════════ -->
+<div id="tab-governance" class="tab-panel">
+
+  <div class="sect">
+    <div class="sect-h">Three layers — clear roles</div>
+    <p class="p">The system has three tiers. The structure keeps agents and skills consistent for everyone — nobody can accidentally break the system.</p>
+
+    <style>
+      .nl-shell{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;align-items:center;margin:.75rem 0}
+      .nl-flow{display:grid;gap:12px;min-width:0}
+      .nl-layer{position:relative;display:grid;grid-template-columns:72px 1fr;gap:18px;align-items:center;border-radius:20px;padding:20px 22px;overflow:hidden}
+      .nl-layer::after{content:"";position:absolute;inset:auto -12% -45% auto;width:320px;height:200px;border-radius:999px;transform:rotate(-18deg);background:rgba(255,255,255,.12);pointer-events:none}
+      .nl-dark{color:#fff;background:linear-gradient(135deg,rgba(9,35,89,.98),rgba(2,15,48,1) 62%,rgba(6,61,154,.94));border:1px solid rgba(255,255,255,.12)}
+      .nl-light{background:rgba(255,255,255,.86);border:1px solid #bad4ff}
+      .nl-green{background:linear-gradient(135deg,rgba(243,252,247,.96),rgba(255,255,255,.9));border:1px solid #a9ddb9}
+      .nl-num{position:absolute;top:14px;right:14px;width:28px;height:28px;display:inline-grid;place-items:center;border-radius:999px;background:#fff;color:#0849c9;font-weight:900;font-size:.72rem;box-shadow:0 8px 18px rgba(0,0,0,.11);z-index:1}
+      .nl-green .nl-num{color:#0f6b39}
+      .nl-ico{width:62px;height:62px;display:inline-grid;place-items:center;border-radius:18px;z-index:1;flex-shrink:0}
+      .nl-ico-blue{background:linear-gradient(135deg,#0b63f6,#0635aa);box-shadow:0 12px 22px rgba(11,99,246,.25)}
+      .nl-ico-green{background:linear-gradient(135deg,#17894b,#0b5f31);box-shadow:0 12px 22px rgba(21,128,71,.22)}
+      .nl-ico svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+      .nl-con{display:flex;flex-direction:column;align-items:center;gap:0;padding:0;margin:0}
+      .nl-con-line{width:3px;height:18px;background:#0b63f6;opacity:.7;border-radius:2px}
+      .nl-con-line-g{background:#158047}
+      .nl-con-arrow{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #0b63f6;opacity:.7}
+      .nl-con-arrow-g{border-top-color:#158047}
+      .nl-con span{display:inline-flex;align-items:center;gap:8px;border-radius:999px;border:1px solid #b7d2ff;background:rgba(255,255,255,.82);color:#0849c9;padding:8px 14px;font-weight:700;font-size:.75rem;box-shadow:0 8px 20px rgba(11,99,246,.08);margin:0 auto}
+      .nl-con-g span{border-color:#afdcbf;color:#0f6b39}
+      .nl-h2{margin:0 0 6px;font-size:.95rem;font-weight:800;line-height:1.1}
+      .nl-dark .nl-h2{color:#fff}
+      .nl-light .nl-h2{color:#000d2e}
+      .nl-green .nl-h2{color:#0f6b39}
+      .nl-p{margin:0;font-size:.78rem;line-height:1.5}
+      .nl-dark .nl-p{color:rgba(255,255,255,.82)}
+      .nl-light .nl-p,.nl-green .nl-p{color:#3a4a6a}
+      .nl-dot::before{content:"";width:4px;height:4px;display:inline-block;border-radius:999px;background:currentColor;opacity:.45;margin:0 8px;transform:translateY(-2px)}
+      .nl-pill{display:inline-flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap}
+      .nl-pill-b{padding:3px 9px;border-radius:7px;background:rgba(11,99,246,.88);color:#fff;font-size:.75rem}
+      .nl-st{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;font-size:.78rem;line-height:1.4;margin-top:5px}
+      .nl-st b{display:inline-flex;align-items:center;gap:6px;min-width:100px}
+      .nl-ok{color:#0f6b39}.nl-no{color:#dc2626}.nl-sy{color:#f59e0b}
+      .nl-si{width:18px;height:18px;display:inline-grid;place-items:center;border-radius:999px;color:#fff;font-size:.72rem;font-weight:900}
+      .nl-ok .nl-si{background:#158047}.nl-no .nl-si{background:#dc2626}.nl-sy .nl-si{background:#f59e0b}
+      .nl-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+      .nl-links a,.nl-links span{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:9px;border:1px solid rgba(21,128,71,.28);background:rgba(255,255,255,.72);color:#0f6b39;font-weight:700;text-decoration:none;font-size:.75rem}
+      .nl-links a{color:#fff;background:linear-gradient(135deg,#158047,#0f6b39);border-color:transparent;box-shadow:0 8px 16px rgba(21,128,71,.18)}
+      .nl-side{position:relative;display:grid;place-items:center}
+      .nl-side::before{content:"";position:absolute;left:-38px;top:50%;width:28px;height:3px;background:#0b63f6;border-radius:999px;box-shadow:0 0 0 5px rgba(11,99,246,.09)}
+      .nl-side::after{content:"";position:absolute;left:-14px;top:calc(50% - 6px);width:12px;height:12px;border-top:3px solid #0b63f6;border-right:3px solid #0b63f6;transform:rotate(45deg)}
+      .nl-card{width:100%;border-radius:20px;padding:24px 20px;background:radial-gradient(circle at 50% 9%,rgba(91,50,214,.14),transparent 7rem),rgba(255,255,255,.82);border:1px solid #c6b9ff;box-shadow:0 20px 50px rgba(5,24,62,.13);text-align:center}
+      .nl-badge{width:62px;height:62px;margin:0 auto 16px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(135deg,#7c5cff,#5b32d6);color:#fff;box-shadow:0 16px 26px rgba(91,50,214,.22)}
+      .nl-badge svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+      .nl-card-h{margin:0;color:#5b32d6;font-size:1rem;font-weight:800;line-height:1.15;text-transform:uppercase;letter-spacing:.03em}
+      .nl-div{height:1px;margin:18px 0;background:linear-gradient(90deg,transparent,rgba(91,50,214,.4),transparent)}
+      .nl-cmd{display:inline-flex;align-items:center;justify-content:center;width:100%;max-width:210px;min-height:42px;border-radius:10px;border:1px solid rgba(91,50,214,.6);background:rgba(255,255,255,.68);color:#5b32d6;font:800 .95rem/1 ui-monospace,Consolas,monospace}
+      .nl-step{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;text-align:left;color:#25324e;font-size:.82rem;line-height:1.4;margin-top:14px}
+      .nl-step svg{width:38px;height:38px;padding:8px;border-radius:12px;background:#fff;box-shadow:0 8px 18px rgba(5,24,62,.09);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+      @media(max-width:800px){.nl-shell{grid-template-columns:1fr}.nl-side::before,.nl-side::after{display:none}}
+    </style>
+
+    <div class="nl-shell">
+      <div class="nl-flow">
+
+        <article class="nl-layer nl-dark">
+          <span class="nl-num">1</span>
+          <div class="nl-ico nl-ico-blue">
+            <svg viewBox="0 0 48 48"><path d="M18 22a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z"/><path d="M30 23a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z"/><path d="M7 38c1.2-7.3 6-11 11-11s9.8 3.7 11 11"/><path d="M25 38c.7-4.4 3.6-7 7-7 3.2 0 6.2 2.6 7 7"/></svg>
+          </div>
+          <div>
+            <div class="nl-h2">Core Team — 5 people</div>
+            <p class="nl-p">Thomas Zwerg <span class="nl-dot">Maren Aurich</span> <span class="nl-dot">Paul Voigt</span> <span class="nl-dot">Stefan Hagmann</span> <span class="nl-dot">Fedai Albayrak</span></p>
+            <p class="nl-p" style="margin-top:6px"><strong class="nl-pill"><span class="nl-pill-b">Can do:</span></strong> Edit agents &amp; skills <span class="nl-dot">Push to git</span> <span class="nl-dot">Deploy skills</span> <span class="nl-dot">Maintain changelog</span></p>
+          </div>
+        </article>
+
+        <div class="nl-con">
+          <div class="nl-con-line"></div>
+          <span>Updates pushed to git &rarr; received by everyone on next prompt</span>
+          <div class="nl-con-line"></div>
+          <div class="nl-con-arrow"></div>
+        </div>
+
+        <article class="nl-layer nl-light">
+          <span class="nl-num">2</span>
+          <div class="nl-ico nl-ico-blue">
+            <svg viewBox="0 0 48 48"><path d="M16 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z"/><path d="M32 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z"/><path d="M5 38c1-7 5.4-10.5 11-10.5S26 31 27 38"/><path d="M21 38c1-7 5.4-10.5 11-10.5S42 31 43 38"/></svg>
+          </div>
+          <div>
+            <div class="nl-h2">All Team Members</div>
+            <div class="nl-st"><b class="nl-ok"><span class="nl-si">&#10003;</span>Can do:</b><span>Use all agents &amp; skills <span class="nl-dot">Query Jira live</span> <span class="nl-dot">Generate and publish reports</span></span></div>
+            <div class="nl-st"><b class="nl-no"><span class="nl-si">&#215;</span>Not allowed:</b><span>Edit agents/skills <span class="nl-dot">git push</span></span></div>
+            <div class="nl-st"><b class="nl-sy"><span class="nl-si">&#8635;</span>Auto-sync:</b><span>Workspace pulls latest from git before every prompt.</span></div>
+          </div>
+        </article>
+
+        <div class="nl-con nl-con-g">
+          <div class="nl-con-line nl-con-line-g"></div>
+          <span>Reports published to NGCS/public &rarr; accessible in any browser</span>
+          <div class="nl-con-line nl-con-line-g"></div>
+          <div class="nl-con-arrow nl-con-arrow-g"></div>
+        </div>
+
+        <article class="nl-layer nl-green">
+          <span class="nl-num">3</span>
+          <div class="nl-ico nl-ico-green">
+            <svg viewBox="0 0 48 48"><path d="M13 6h16l8 8v28H13z"/><path d="M29 6v9h8"/><path d="M18 33l6-6 4 4 7-9"/></svg>
+          </div>
+          <div>
+            <div class="nl-h2">Report Consumers — no Claude Code needed</div>
+            <p class="nl-p">Access all published dashboards and reports in the browser.</p>
+            <div class="nl-links">
+              <span>Capability Gate</span><span>Test Execution Reports</span><span>KDD Overview</span><span>Changelog</span>
+              <a href="portal.html">Open Report Portal</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <div class="nl-side">
+        <div class="nl-card">
+          <div class="nl-badge"><svg viewBox="0 0 48 48"><path d="m18 15-8 9 8 9"/><path d="m30 15 8 9-8 9"/><path d="m27 12-6 24"/></svg></div>
+          <div class="nl-card-h">Requesting a new capability</div>
+          <div class="nl-div"></div>
+          <p style="font-size:.78rem;color:#34425f;margin:0 0 10px">Type in Claude Code:</p>
+          <code class="nl-cmd">/ngcs_tech-request</code>
+          <div class="nl-div"></div>
+          <div class="nl-step">
+            <svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3"/><path d="M15 22v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6A4.7 4.7 0 0 0 18.7 7c.2-.8.2-2-.2-3 0 0-1.1-.3-3.5 1.3a12.4 12.4 0 0 0-6 0C6.6 3.7 5.5 4 5.5 4c-.4 1-.4 2.2-.2 3A4.7 4.7 0 0 0 4 10.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V22"/></svg>
+            <span>A GitHub issue is created automatically.</span>
+          </div>
+          <div class="nl-step">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+            <span>No Slack or email needed.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sect">
+    <div class="sect-h">Why are files protected?</div>
+    <p class="p">Local edits to protected files are silently overwritten on the next prompt — the git-sync hook hard-resets non-core workspaces to <code>origin/main</code>. Save all personal outputs <em>outside</em> the NGCSClaude folder.</p>
+    <table class="tbl">
+      <tr><th>File / Folder</th><th>Why protected</th></tr>
+      <tr><td><code>CLAUDE.md</code></td><td>Central knowledge base — changes affect all 13 agents</td></tr>
+      <tr><td><code>.claude/agents/</code></td><td>Agent definitions — only Core Team controls behaviour and domain knowledge</td></tr>
+      <tr><td><code>.claude/commands/</code></td><td>Command logic — consistent outputs for all users</td></tr>
+      <tr><td><code>.claude/settings.json</code></td><td>MCP config, permissions, hooks — security-critical</td></tr>
+      <tr><td><code>ngcs/</code></td><td>Brand assets, knowledge markdown, templates</td></tr>
+    </table>
+    <div class="al">ℹ️ Save all generated outputs (reports, exports, notes) <strong>outside</strong> the NGCSClaude folder — e.g. <code>C:\Users\[ID]\ClaudeProj\</code></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ RESPONSIBLE AI USE ═══════════════════════════════════ -->
+<div id="tab-genai" class="tab-panel">
+
+  <!-- WHY IT MATTERS -->
+  <div class="sect">
+    <div class="sect-h">Why does resource-efficient GenAI use matter?</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.75rem 0">
+      <div style="background:#f5f6f7;border-radius:.65rem;padding:1rem 1.1rem;border-top:3px solid var(--blue7)">
+        <div style="font-size:.82rem;font-weight:800;color:var(--blue10);margin-bottom:.4rem">🌍 The big picture</div>
+        <div style="font-size:.78rem;color:#3a4a6a;line-height:1.55">GenAI has environmental impacts across its entire lifecycle — model training, data centers, hardware production, cooling, and electricity use. While a single request seems small, <strong>overall resource demand grows with GenAI adoption</strong>, especially with agentic workflows on the rise.</div>
+      </div>
+      <div style="background:#f5f6f7;border-radius:.65rem;padding:1rem 1.1rem;border-top:3px solid var(--blue7)">
+        <div style="font-size:.82rem;font-weight:800;color:var(--blue10);margin-bottom:.4rem">💰 Why it matters inside SAP</div>
+        <div style="font-size:.78rem;color:#3a4a6a;line-height:1.55">Resource-efficient GenAI use is relevant for <strong>sustainability and reporting</strong>, but also for <strong>cost planning and responsible AI governance</strong>. Tokens add up — especially in agentic workflows where tools repeatedly process previous messages, code files, logs, and intermediate results.</div>
+      </div>
+    </div>
+
+    <div style="background:var(--blue1);border:1px solid #b8d4f8;border-radius:.55rem;padding:.85rem 1rem;font-size:.79rem;color:var(--blue9);line-height:1.55">
+      <strong>Key insight:</strong> In agentic workflows, resource-efficient use is less about writing "perfect prompts" and more about <strong>managing context, scope, and iteration</strong>. Higher token usage does not equal better results — accuracy often peaks at intermediate cost and degrades at higher cost.
+    </div>
+  </div>
+
+  <!-- KEY FINDINGS -->
+  <div class="sect">
+    <div class="sect-h">Key research findings</div>
+    <div style="display:flex;flex-direction:column;gap:.6rem;margin:.75rem 0">
+      <div style="display:flex;gap:.85rem;align-items:flex-start;padding:.75rem;background:#f5f6f7;border-radius:.5rem">
+        <div style="font-size:1.2rem;flex-shrink:0">🤖</div>
+        <div style="font-size:.81rem;color:#3a4a6a;line-height:1.55"><strong>Agentic workflows are especially token-intensive.</strong> Agentic coding tasks can consume up to ~1000× more tokens than simple code chat, with input tokens driving overall cost.</div>
+      </div>
+      <div style="display:flex;gap:.85rem;align-items:flex-start;padding:.75rem;background:#f5f6f7;border-radius:.5rem">
+        <div style="font-size:1.2rem;flex-shrink:0">🔁</div>
+        <div style="font-size:.81rem;color:#3a4a6a;line-height:1.55"><strong>Code review and refinement loops are particularly costly.</strong> Repeated iterations and re-processing of context significantly increase token usage.</div>
+      </div>
+      <div style="display:flex;gap:.85rem;align-items:flex-start;padding:.75rem;background:#f5f6f7;border-radius:.5rem">
+        <div style="font-size:1.2rem;flex-shrink:0">📥</div>
+        <div style="font-size:.81rem;color:#3a4a6a;line-height:1.55"><strong>Input context is a hidden cost driver.</strong> Cached and repeatedly reused context can become the largest cost contributor in agentic workflows.</div>
+      </div>
+      <div style="display:flex;gap:.85rem;align-items:flex-start;padding:.75rem;background:#f5f6f7;border-radius:.5rem">
+        <div style="font-size:1.2rem;flex-shrink:0">⚠️</div>
+        <div style="font-size:.81rem;color:#3a4a6a;line-height:1.55"><strong>Token use is hard to predict.</strong> Models often underestimate their own token use. The same task can differ significantly in token consumption across runs due to reasoning paths, tool calls, or context reuse.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BEST PRACTICES -->
+  <div class="sect">
+    <div class="sect-h">Best practices for users</div>
+
+    <!-- 5 principles strip -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin:.75rem 0 1.25rem">
+      <div style="background:var(--blue1);border:1px solid #b8d4f8;border-radius:.5rem;padding:.65rem .75rem;text-align:center;font-size:.72rem;font-weight:700;color:var(--blue10);line-height:1.3">Suitable model selection</div>
+      <div style="background:var(--blue1);border:1px solid #b8d4f8;border-radius:.5rem;padding:.65rem .75rem;text-align:center;font-size:.72rem;font-weight:700;color:var(--blue10);line-height:1.3">Clear &amp; structured task</div>
+      <div style="background:var(--blue1);border:1px solid #b8d4f8;border-radius:.5rem;padding:.65rem .75rem;text-align:center;font-size:.72rem;font-weight:700;color:var(--blue10);line-height:1.3">Only relevant input &amp; context</div>
+      <div style="background:var(--blue1);border:1px solid #b8d4f8;border-radius:.5rem;padding:.65rem .75rem;text-align:center;font-size:.72rem;font-weight:700;color:var(--blue10);line-height:1.3">Concise output specification</div>
+      <div style="background:var(--blue1);border:1px solid #b8d4f8;border-radius:.5rem;padding:.65rem .75rem;text-align:center;font-size:.72rem;font-weight:700;color:var(--blue10);line-height:1.3">Preventing unproductive loops</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+
+      <div>
+        <div class="sect-lbl">General GenAI use — make each request efficient</div>
+        <div style="display:flex;flex-direction:column;gap:.45rem">
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--blue7)">1</div><span><strong>Choose a suitable model or mode</strong> — reserve reasoning-heavy models for complex work.</span></div>
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--blue7)">2</div><span><strong>Clarify and structure the task</strong> — define goal, constraints, and output format; use examples where helpful.</span></div>
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--blue7)">3</div><span><strong>Reset when the task changes</strong> — start a new session or clear irrelevant context.</span></div>
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--blue7)">4</div><span><strong>Send only what is needed</strong> — only relevant code, not full files by default.</span></div>
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--blue7)">5</div><span><strong>Limit output when details are not needed</strong> — ask for bullet points or a summary first; stop when output is no longer useful.</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sect-lbl">Agentic AI — prevent context overload and runaway loops</div>
+        <div style="display:flex;flex-direction:column;gap:.45rem">
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--green8)">1</div><span><strong>One task per session</strong> — avoid mixing unrelated tasks in one agent workflow.</span></div>
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--green8)">2</div><span><strong>Reset or compact context when needed</strong> — start fresh for unrelated tasks; summarize state when continuing.</span></div>
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--green8)">3</div><span><strong>Keep base instructions lean</strong> — put only essentials in CLAUDE.md; move specialised procedures into on-demand skills.</span></div>
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--green8)">4</div><span><strong>Plan before implementation</strong> — for complex tasks, ask for a plan before code changes; set checkpoints.</span></div>
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--green8)">5</div><span><strong>Stop unproductive loops early</strong> — repeated file reads, similar edits, or repeated failed tests are signs to pause and redirect.</span></div>
+          <div class="faq-li"><div class="faq-step-num" style="background:var(--green8)">6</div><span><strong>Monitor usage</strong> — check token, cost, or usage indicators where available.</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="margin-top:1rem;font-size:.71rem;color:#8ea4b8;line-height:1.5">
+      Sources: adapted from Anthropic Claude Code cost-management guide, Bai et al. (2026), Salim et al. (2026), Podder et al. (2026).
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /content -->
+<script>
+function showTab(name,btn){
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active')});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+  document.querySelectorAll('.tab-ctx').forEach(function(c){c.style.display='none'});
+  document.getElementById('tab-'+name).classList.add('active');
+  var ctx=document.getElementById('ctx-'+name);
+  if(ctx) ctx.style.display='block';
+  if(btn) btn.classList.add('active');
+  if(name==='cycle' && !cycleInited){ initCycle(); cycleInited=true; }
+}
+
+/* ── SKILL CYCLE WHEEL ── */
+var cycleInited = false;
+var cycleActive = 0;
+var CYCLE_STEPS = [
+  {
+    num:1, icon:'🔍', name:'Identify',
+    title:'A need is identified',
+    eg:'"We need an automated weekly status report"',
+    body:'A team member notices a task they do manually every week — or spots a gap in what Claude can do.'
+  },
+  {
+    num:2, icon:'✍️', name:'Submit / Build',
+    title:'Submit a request — or build it yourself',
+    eg:'Core Team picks it up — no follow-up needed',
+    body:'<strong>Option A:</strong> Describe your demand need via <code>/ngcs_tech-request</code> — the Core Team picks it up and builds it.<br><br><strong>Option B:</strong> Draft the agent prompt or command yourself, test it locally, then share it via <code>/ngcs_tech-request</code> for review and deployment.'
+  },
+  {
+    num:3, icon:'🔬', name:'Design & Review',
+    title:'Core Team designs and reviews',
+    eg:'Typical turnaround: 1–2 weeks',
+    body:'A Core Team member writes or refines the skill file (.md), updates CLAUDE.md if new knowledge is needed, and tests end-to-end. A second Core Team member reviews: correct naming? NGCS rules followed? SAP Morning design? "Never push without asking" respected? Approved → ready to deploy.'
+  },
+  {
+    num:4, icon:'🚀', name:'Deploy',
+    title:'Deploy via git — live for everyone',
+    eg:'Changelog entry at NGCS/public/changelog',
+    body:'The repo owner merges the approved branch into main. A plain-language changelog entry is written and published. No rollout needed — every team member receives the update on their next prompt automatically. Zero manual steps required.'
+  },
+  {
+    num:5, icon:'🔄', name:'Use & Improve',
+    title:'Use it — and feed back',
+    eg:'Again via /ngcs_tech-request',
+    body:'The new skill is live for everyone. Outputs are published on NGCS/public. As NGCS evolves — new PI dates, new Jira fields, new releases — skills need to grow too. Spot something wrong or missing? Type <code>/ngcs_tech-request</code> and the cycle starts again at Step 1.'
+  }
+];
+
+function initCycle() {
+  renderCycleNodes();
+  renderCycleDots();
+  renderCycleDetail();
+}
+
+var CX=210, CY=210, CR=152, CNR=33;
+function cnPos(i,total){
+  var angle=(i/total)*2*Math.PI - Math.PI/2;
+  return {x:CX+CR*Math.cos(angle), y:CY+CR*Math.sin(angle)};
+}
+
+function renderCycleNodes(){
+  document.querySelectorAll('.cycle-node').forEach(function(n){n.remove()});
+  var wrap=document.getElementById('cycleWrap');
+  CYCLE_STEPS.forEach(function(s,i){
+    var p=cnPos(i,CYCLE_STEPS.length);
+    var el=document.createElement('div');
+    el.className='cycle-node'+(i===cycleActive?' active':'');
+    el.style.left=p.x+'px'; el.style.top=p.y+'px';
+    el.innerHTML='<div class="cycle-node-icon">'+s.icon+'</div><div class="cycle-node-num">'+s.num+'</div><div class="cycle-node-name">'+s.name+'</div>';
+    el.onclick=(function(idx){return function(){cycleGoTo(idx);};})(i);
+    wrap.appendChild(el);
+  });
+  renderCycleArrows();
+}
+
+function renderCycleArrows(){
+  var svg=document.getElementById('cycleArrows');
+  var total=CYCLE_STEPS.length;
+  var html='<defs><marker id="ca" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#d5dadd"/></marker><marker id="ca-a" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#0070f2"/></marker></defs>';
+  for(var i=0;i<total;i++){
+    var j=(i+1)%total;
+    var from=cnPos(i,total), to=cnPos(j,total);
+    var dx=to.x-from.x, dy=to.y-from.y;
+    var dist=Math.sqrt(dx*dx+dy*dy);
+    var ux=dx/dist, uy=dy/dist;
+    var sx=from.x+ux*(CNR+2), sy=from.y+uy*(CNR+2);
+    var ex=to.x-ux*(CNR+2),   ey=to.y-uy*(CNR+2);
+    var mx=(sx+ex)/2, my=(sy+ey)/2;
+    var cpx=mx+(CX-mx)*0.15, cpy=my+(CY-my)*0.15;
+    var act=(i===cycleActive);
+    html+='<path d="M'+sx+' '+sy+' Q'+cpx+' '+cpy+' '+ex+' '+ey+'" stroke="'+(act?'#0070f2':'#d5dadd')+'" stroke-width="'+(act?'2.5':'1.5')+'" opacity="'+(act?'1':'0.55')+'" fill="none" marker-end="'+(act?'url(#ca-a)':'url(#ca)')+'"/>';
+  }
+  svg.innerHTML=html;
+}
+
+function renderCycleDots(){
+  document.getElementById('cycleDots').innerHTML=CYCLE_STEPS.map(function(s,i){
+    return '<div class="cycle-dot'+(i===cycleActive?' active':'')+'" onclick="cycleGoTo('+i+')" title="'+s.num+'. '+s.name+'"></div>';
+  }).join('');
+}
+
+function renderCycleDetail(){
+  var s=CYCLE_STEPS[cycleActive];
+  var prev=(cycleActive-1+CYCLE_STEPS.length)%CYCLE_STEPS.length;
+  var next=(cycleActive+1)%CYCLE_STEPS.length;
+  document.getElementById('cycleDetail').innerHTML=
+    '<div class="cycle-big-num">'+s.num+'</div>'+
+    '<div class="cycle-step-lbl">'+s.icon+' Step '+s.num+' · '+s.name+'</div>'+
+    '<div class="cycle-title">'+s.title+'</div>'+
+    '<div class="cycle-eg">'+s.eg+'</div>'+
+    '<div class="cycle-body-text">'+s.body+'</div>'+
+    '<div class="cycle-detail-nav">'+
+      '<button class="cdn-sec" onclick="cycleGoTo('+prev+')">← '+CYCLE_STEPS[prev].icon+' '+CYCLE_STEPS[prev].name+'</button>'+
+      '<button class="cdn-pri" onclick="cycleGoTo('+next+')">'+CYCLE_STEPS[next].icon+' '+CYCLE_STEPS[next].name+' →</button>'+
+    '</div>';
+  document.getElementById('cycleHubNum').textContent=(cycleActive+1)+'/'+CYCLE_STEPS.length;
+}
+
+function cycleGoTo(i){
+  cycleActive=i;
+  renderCycleNodes();
+  renderCycleDots();
+  renderCycleDetail();
+}
+</script>
+</body>
+</html>
